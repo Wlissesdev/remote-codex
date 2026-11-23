@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Remote Codex</title>
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Tela de login -->
+  <main id="login" class="login">
+    <form id="login-form" class="login-card" autocomplete="off" novalidate>
+      <div class="login-logo" aria-hidden="true">&gt;_</div>
+      <h1>Remote <span>Codex</span></h1>
+      <p class="login-sub">Acesso protegido. Informe a senha para abrir o terminal remoto.</p>
+      <label for="password">Senha</label>
+      <input id="password" type="password" name="password" autocomplete="current-password"
+             spellcheck="false" autocapitalize="off" required>
+      <button id="login-btn" type="submit">Entrar</button>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <p class="login-foot">A senha é gerada na primeira execução em <code>data/first-login.txt</code>.</p>
+    </form>
+  </main>
+
+  <!-- Aplicação -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">&gt;_</span> Remote <b>Codex</b></div>
+
+      <div class="pills" role="status" aria-live="polite">
+        <span class="pill"><i id="dot-pc" class="dot"></i>PC <b id="st-pc">—</b></span>
+        <span class="pill"><i id="dot-terminal" class="dot"></i>Terminal <b id="st-terminal">—</b></span>
+        <span class="pill"><i id="dot-codex" class="dot"></i>Codex <b id="st-codex">—</b></span>
+        <span class="pill">CPU <b id="st-cpu">—</b></span>
+        <span class="pill">RAM <b id="st-ram">—</b></span>
+      </div>
+
+      <div class="actions">
+        <button id="btn-codex" type="button" title="Abrir o Codex no terminal">Codex</button>
+        <button id="btn-restart" type="button" title="Reiniciar o terminal">Reiniciar</button>
+        <button id="btn-logout" type="button" class="danger" title="Encerrar a sessão">Sair</button>
+      </div>
+    </header>
+
+    <main class="terminal-wrap">
+      <div id="terminal" class="terminal"></div>
+      <div id="overlay" class="overlay" hidden>
+        <div class="overlay-card">
+          <p id="overlay-text">Conexão caiu.</p>
+          <button id="overlay-retry" type="button">Reconectar</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="statusbar">
+      <span title="Servidor">🖥 <b id="st-host">—</b></span>
+      <span title="Sistema operacional"><b id="st-system">—</b></span>
+      <span title="Clientes conectados">👥 <b id="st-clients">—</b></span>
+      <span title="Tempo no ar"><b id="st-uptime">—</b></span>
+      <span title="Processo do terminal"><b id="st-pid">—</b></span>
+      <span id="conn" class="conn">—</span>
+    </footer>
+  </div>
+
+  <script src="/vendor/xterm.js"></script>
+  <script src="/vendor/addon-fit.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
