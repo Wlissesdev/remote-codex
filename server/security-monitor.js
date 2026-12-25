@@ -13,8 +13,16 @@ export function createSecurityMonitor(root) {
   const dataDir = path.join(root, 'data');
   const logPath = path.join(dataDir, 'security-events.log');
   fs.mkdirSync(dataDir, { recursive: true });
+  const lastPushAt = new Map();
 
   async function notifyPhone(event) {
+    if (event.type === 'session_closed') return;
+    const cooldownMs = event.type === 'origin_rejected' ? 2 * 60 * 1000
+      : event.type === 'login_failures_threshold' ? 10 * 60 * 1000 : 0;
+    const now = Date.now();
+    const last = lastPushAt.get(event.type) || 0;
+    if (cooldownMs && now - last < cooldownMs) return;
+    if (cooldownMs) lastPushAt.set(event.type, now);
     const base = process.env.NTFY_BASE_URL || 'https://ntfy.sh';
     const topic = process.env.NTFY_TOPIC || '';
     const token = process.env.NTFY_TOKEN || '';
