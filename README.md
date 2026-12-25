@@ -126,3 +126,23 @@ Variáveis lidas de `.env` (veja `.env.example`):
 ## 📄 Licença
 
 Distribuído sob a **Licença MIT**. Veja [`LICENSE`](./LICENSE).
+
+## Segurança: limites e operação
+
+O Remote Codex inicia um shell real com as permissões da conta do sistema operacional. A allowlist de ambiente evita herdar a maioria dos segredos do processo Node, mas **não isola o terminal do sistema de arquivos ou dos recursos acessíveis à conta do Windows/Linux**.
+
+Para uso real:
+- Rode o processo com uma conta padrão dedicada, sem privilégios de administrador/root e com acesso somente aos arquivos necessários.
+- Restrinja o Tailscale ACL aos seus dispositivos e mantenha o acesso por Tailscale Serve (HTTPS privado). Não exponha a porta 8765 à internet e não crie port forwarding.
+- Mantenha o Tailscale atualizado, revise os dispositivos autorizados e remova os que não reconhecer.
+- A sessão é mantida em memória; reiniciar o processo invalida todas as sessões ativas. O projeto ainda não tem MFA nem cadastro formal de dispositivos confiáveis.
+- O log de auditoria é local e protegido por permissões do sistema de arquivos; não é um registro remoto inviolável.
+
+### Alertas no celular (opcional)
+
+1. Instale um cliente ntfy no seu telefone e crie ou selecione um tópico privado com nome aleatório longo.
+2. No arquivo .env do servidor, configure NTFY_BASE_URL, NTFY_TOPIC e NTFY_TOKEN. O token fica somente no servidor; nunca o publique no GitHub nem no navegador.
+3. Inscreva o telefone no mesmo tópico usando as credenciais apropriadas.
+4. Reinicie o Remote Codex e teste uma nova sessão e o limite de tentativas de login.
+
+Sem as três variáveis configuradas, nenhuma notificação push é enviada. Os alertas contêm somente tipo de evento, horário e, quando aplicável, contagem de tentativas — nunca comandos, conteúdo do terminal, caminhos locais ou credenciais. A notificação não prova uma invasão; ela sinaliza atividade que merece revisão.

@@ -14,7 +14,7 @@ for (const dep of deps) {
   if (!fs.existsSync(path.join(root, 'node_modules', dep))) problems.push(`Dependência ausente: ${dep} (rode "npm install").`);
 }
 
-for (const file of ['public/index.html', 'public/app.js', 'public/styles.css', 'server/server.js']) {
+for (const file of ['public/index.html', 'public/app.js', 'public/styles.css', 'server/server.js', 'server/security-monitor.js']) {
   if (!fs.existsSync(path.join(root, file))) problems.push(`Arquivo ausente: ${file}`);
 }
 
