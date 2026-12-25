@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-export function createAuth(config) {
+export function createAuth(config, onSecurityEvent = () => {}) {
+  let failedLogins = 0;
+  let lastFailureAlert = 0;
   const sessions = new Map();
   const cookieName = 'remote_codex_session';
   const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -18,7 +20,10 @@ export function createAuth(config) {
   }
   const sameOrigin = req => config.origins.has(req.headers.origin) && new URL(req.headers.origin).host === req.headers.host;
   function originGuard(req, res, next) {
-    if (!sameOrigin(req)) return res.status(403).json({ error: 'Origem recusada.' });
+    if (!sameOrigin(req)) {
+      onSecurityEvent('origin_rejected');
+      return res.status(403).json({ error: 'Origem recusada.' });
+    }
     next();
   }
   function cookieOptions(req) {
@@ -33,17 +38,30 @@ export function createAuth(config) {
     let valid;
     try { valid = await bcrypt.compare(password, config.passwordHash); }
     finally { activeChecks--; }
-    if (!valid) return res.status(401).json({ error: 'Senha incorreta.' });
+    if (!valid) {
+      failedLogins++;
+      const now = Date.now();
+      if (failedLogins >= 5 && now - lastFailureAlert > 10 * 60 * 1000) {
+        lastFailureAlert = now;
+        onSecurityEvent('login_failures_threshold', { count: failedLogins });
+      }
+      return res.status(401).json({ error: 'Senha incorreta.' });
+    }
+    failedLogins = 0;
     for (const [id, s] of sessions) if (s.expires <= Date.now()) sessions.delete(id);
     if (sessions.size >= 32) return res.status(429).json({ error: 'Limite de sessões atingido.' });
     const token = crypto.randomBytes(32).toString('hex');
     sessions.set(digest(token), { expires: Date.now() + config.sessionMs });
     res.cookie(cookieName, token, { ...cookieOptions(req), maxAge: config.sessionMs });
+    onSecurityEvent('session_created');
     res.json({ ok: true });
   }
   function logout(req, res) {
     const session = read(req);
-    if (session) sessions.delete(session.id);
+    if (session) {
+      sessions.delete(session.id);
+      onSecurityEvent('session_closed');
+    }
     res.clearCookie(cookieName, cookieOptions(req));
     res.json({ ok: true });
     return session?.id;

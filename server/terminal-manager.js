@@ -4,6 +4,26 @@ import headless from '@xterm/headless';
 import serialize from '@xterm/addon-serialize';
 import { CircularBuffer } from './circular-buffer.js';
 export { CircularBuffer } from './circular-buffer.js';
+const WINDOWS_ENV_KEYS = [
+  'PATH', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'SYSTEMROOT', 'WINDIR',
+  'COMSPEC', 'PATHEXT', 'TEMP', 'TMP', 'APPDATA', 'LOCALAPPDATA',
+  'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432', 'SYSTEMDRIVE', 'PSMODULEPATH',
+];
+const POSIX_ENV_KEYS = [
+  'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'TMPDIR', 'XDG_RUNTIME_DIR',
+];
+
+export function createTerminalEnvironment(source = process.env, platform = process.platform) {
+  const keys = platform === 'win32' ? WINDOWS_ENV_KEYS : POSIX_ENV_KEYS;
+  const env = {};
+  for (const key of keys) {
+    if (typeof source[key] === 'string') env[key] = source[key];
+  }
+  env.TERM = 'xterm-256color';
+  env.COLORTERM = 'truecolor';
+  return env;
+}
+
 export class TerminalManager extends EventEmitter {
   constructor(config) { super(); this.config = config; this.cols = 100; this.rows = 28; this.generation = 0; }
   start() {
@@ -15,8 +35,7 @@ export class TerminalManager extends EventEmitter {
     this.serializer = new serialize.SerializeAddon();
     this.screen.loadAddon(this.serializer);
     this.history = new CircularBuffer(this.config.historyBytes);
-    const env = { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' };
-    for (const key of Object.keys(env)) if (/^(AUTH_|SESSION_|PUBLIC_URL$|HISTORY_BYTES$)/i.test(key)) delete env[key];
+    const env = createTerminalEnvironment();
     const args = /(?:^|[\\/])(?:powershell|pwsh)(?:\.exe)?$/i.test(this.config.shell) ? ['-NoLogo', '-NoProfile'] : [];
     try {
       const terminal = pty.spawn(this.config.shell, args, { name: 'xterm-256color', cols: this.cols, rows: this.rows, cwd: this.config.cwd, env });

@@ -8,10 +8,11 @@ import { WebSocketServer, WebSocket } from 'ws';
 import qr from 'qrcode-terminal';
 import { loadConfig, root } from './config.js';
 import { createAuth } from './auth.js';
+import { createSecurityMonitor } from './security-monitor.js';
 import { TerminalManager } from './terminal-manager.js';
 import { detectCodex, refreshSystem, systemInfo } from './system-info.js';
 
-const config = loadConfig(), auth = createAuth(config), app = express();
+const config = loadConfig(), security = createSecurityMonitor(root), auth = createAuth(config, security.record), app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16384, perMessageDeflate: false });
 const terminal = new TerminalManager(config);
@@ -48,6 +49,7 @@ app.post('/api/logout', auth.originGuard, auth.requireAuth, (req, res) => {
   for (const ws of wss.clients) if (ws.sessionId === id) ws.close(4001, 'Sessão encerrada');
 });
 app.get('/api/session', auth.requireAuth, (req, res) => res.json({ ok: true, expires: req.auth.expires }));
+app.get('/api/security/events', auth.requireAuth, (_req, res) => res.json({ events: security.recent(40) }));
 app.get('/api/status', auth.requireAuth, (_req, res) => res.json(systemInfo(terminal, wss.clients.size, codexPath)));
 const vendor = {
   '/vendor/xterm.js': '@xterm/xterm/lib/xterm.js',
